@@ -178,18 +178,7 @@ const LIBS=['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.22.0/dist/tf-c
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 let det=null;async function detector(){if(det)return det;for(const s of LIBS)await loadScript(s);if(!window.tf||!window.poseDetection)throw 0;await tf.setBackend('webgl');await tf.ready();det=await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,{modelType:poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING});return det}
 const ang=(a,b,c)=>{let d=Math.abs((Math.atan2(c.y-b.y,c.x-b.x)-Math.atan2(a.y-b.y,a.x-b.x))*180/Math.PI);return d>180?360-d:d};
-// zachte feedback: kijkt of je goed bezig bent (diepte, rechte lijn, tempo) en zegt het vriendelijk, ook met stem
-const FB=(()=>{const T={nl:{good:'✅ Goed bezig!',deep:'Ga nog iets dieper, dan telt het nog meer 💪',deepK:'Zak iets dieper, alsof je op een stoel gaat zitten.',fast:'Rustig aan: langzaam en gecontroleerd is sterker.',line:'Hou je lichaam recht als een plank, je heupen in één lijn.',chest:'Hou je borst iets meer omhoog.',start:'Ik kijk mee. Begin maar!'},en:{good:'✅ Great job!',deep:'Go a little deeper, it counts even more 💪',deepK:'Sit a bit deeper, like sitting down on a chair.',fast:'Take it easy: slow and controlled is stronger.',line:'Keep your body straight like a plank, hips in line.',chest:'Keep your chest up a bit more.',start:'I am watching. Go ahead!'}};
- const L2=()=>T[document.documentElement.lang==='en'?'en':'nl'];let last='',lastT=0,lastSay=0,bad=0,okF=0,lastRep=0;const LINE=['Push-ups','Plank','Wall posture hold'],CHEST=['Squats','Lunges','Step-ups'];
- function show(key,ok){const el=document.getElementById('ccFb');if(!el)return;if(key===last&&Date.now()-lastT<4000)return;last=key;lastT=Date.now();const txt=L2()[key];el.textContent=txt;el.className='ccFb '+(ok?'ok':'tip');
-  const S=window.speechSynthesis;if(S&&key!=='start'&&Date.now()-lastSay>5000){lastSay=Date.now();try{S.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/[✅💪]/g,''));u.lang=document.documentElement.lang==='en'?'en-US':'nl-BE';S.speak(u)}catch(e){}}}
- return{reset(me){last='';lastRep=0;bad=0;okF=0;me.minA=null;let el=document.getElementById('ccFb');if(!el){el=document.createElement('div');el.id='ccFb';const m=document.getElementById('ccMsg');if(m)m.insertAdjacentElement('afterend',el)}show('start',true)},
-  rep(me,minA){const now=Date.now(),dt=now-lastRep;lastRep=now;const r=me.r;if(me.n>1&&dt<700){show('fast',false);return}if(minA!=null&&(r[0]==='E'||r[0]==='K')&&minA>r[1]-10){show(r[0]==='K'?'deepK':'deep',false);return}if(bad<10)show('good',true)},
-  line(me,k,good){const nm=me.name;if(!LINE.includes(nm)&&!CHEST.includes(nm))return;const side=['left','right'].map(s=>[k[s+'_shoulder'],k[s+'_hip'],k[s+'_ankle']||k[s+'_knee']]).filter(a=>a.every(good))[0];if(!side)return;
-   let wrong=false;if(LINE.includes(nm))wrong=ang(side[0],side[1],side[2])<155;else{const dx=side[0].x-side[1].x,dy=side[1].y-side[0].y;wrong=Math.abs(Math.atan2(dx,dy)*180/Math.PI)>55}
-   if(wrong){bad++;okF=0;if(bad>20)show(LINE.includes(nm)?'line':'chest',false)}else{bad=0;okF++;if(me.r[0]==='hold'&&okF>60)show('good',true)}}}})();
 const $=id=>document.getElementById(id);const ex=$('exList');if(!ex)return;
-{const st2=document.createElement('style');st2.textContent='.ccFb{margin:8px auto 0;max-width:520px;padding:10px 14px;border-radius:14px;font-weight:800;text-align:center;font-size:17px}.ccFb.ok{background:rgba(34,197,94,.18);color:#16a34a}.ccFb.tip{background:rgba(251,191,36,.2);color:#b45309}';document.head.appendChild(st2)}
 const m=document.createElement('div');m.className='ccm';m.id='ccModal';m.hidden=true;
 m.innerHTML='<div class="ccbox comp"><div class="cchead"><b id="ccName"></b><button id="ccFlip"></button><button id="ccClose" style="background:var(--red);color:#fff"></button><span id="ccMode"></span></div><div class="stage" style="margin-top:0"><video id="ccVid" playsinline muted></video><canvas id="ccCv"></canvas><div class="cnum" id="ccNum">0</div><div class="cmsg" id="ccMsg"></div></div><p class="mut" id="ccTip"></p></div>';
 document.body.appendChild(m);
@@ -201,7 +190,7 @@ const stop=()=>{if(!st)return;st.alive=false;if(st.stream)st.stream.getTracks().
 async function open(name,pre){stop();const t=L(),r=R[name]||['none'];st={alive:true,name,pre,r,n:0,state:'up',hist:[],secs:0,base:null,stream:null};const me=st;
  m.hidden=false;$('ccName').textContent=name;$('ccFlip').textContent=t.flip;$('ccClose').textContent=t.done;$('ccTip').textContent=t.tip;
  $('ccMode').textContent=r[0]==='hold'?t.hold:r[0]==='jump'?t.jump:r[0]==='none'?t.none:t.reps.replace('{j}',t.j[r[0]]);
- $('ccNum').textContent=r[0]==='none'?'':r[0]==='hold'?'0'+t.s:'0';$('ccMsg').textContent=t.load;FB.reset(st);
+ $('ccNum').textContent=r[0]==='none'?'':r[0]==='hold'?'0'+t.s:'0';$('ccMsg').textContent=t.load;
  const v=$('ccVid'),cv=$('ccCv'),ctx=cv.getContext('2d');
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});if(!me.alive){me.stream.getTracks().forEach(x=>x.stop());return}v.srcObject=me.stream;await v.play();await detector()}
  catch(e){if(me.alive)$('ccMsg').textContent=t.noCam;return}
@@ -216,19 +205,16 @@ async function open(name,pre){stop();const t=L(),r=R[name]||['none'];st={alive:t
     if(side){ok=true;const a=ang(...side);me.hist.push(a);if(me.hist.length>3)me.hist.shift();const av=me.hist.reduce((x,y)=>x+y,0)/me.hist.length;
      ctx.strokeStyle='#ffd23f';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(side[0].x,side[0].y);ctx.lineTo(side[1].x,side[1].y);ctx.lineTo(side[2].x,side[2].y);ctx.stroke();
      ctx.save();ctx.translate(side[1].x,side[1].y);if(facing==='user')ctx.scale(-1,1);ctx.fillStyle='#ffd23f';ctx.font='bold 26px Inter,sans-serif';ctx.fillText(Math.round(av)+'°',12,-12);ctx.restore();
-     if(av<r[1])me.state='down';if(me.state==='down')me.minA=Math.min(me.minA==null?999:me.minA,av);if(av>r[2]&&me.state==='down'){me.state='up';me.n++;$('ccNum').textContent=me.n;FB.rep(me,me.minA);me.minA=null}FB.line(me,k,good)}}
+     if(av<r[1])me.state='down';else if(av>r[2]&&me.state==='down'){me.state='up';me.n++;$('ccNum').textContent=me.n}}}
    else if(r[0]==='jump'){const h=[k.left_hip,k.right_hip].filter(good),s=[k.left_shoulder,k.right_shoulder].filter(good);
     if(h.length&&s.length){ok=true;const hy=h.reduce((x,q)=>x+q.y,0)/h.length,sy=s.reduce((x,q)=>x+q.y,0)/s.length,torso=Math.abs(hy-sy)||1;
      if(me.base===null)me.base=hy;if(me.state==='up'){me.base=me.base*.9+hy*.1;if(hy<me.base-r[1]*torso)me.state='air'}else if(hy>me.base-r[1]*torso*.4){me.state='up';me.n++;$('ccNum').textContent=me.n}}}
-   else{ok=p.keypoints.filter(good).length>=8;if(ok&&r[0]==='hold')FB.line(me,k,good)}
+   else ok=p.keypoints.filter(good).length>=8;
    $('ccMsg').textContent=ok?'':tt.see}else $('ccMsg').textContent=L().see}catch(e){}
   requestAnimationFrame(loop)};loop()}
 function close(){if(!st)return;const done=st.r[0]==='hold'?st.secs>=5:st.n>0,pre=st.pre;stop();st=null;m.hidden=true;
  if(done&&pre){const b=document.querySelector('.set[data-s^="'+pre+'"]:not(.on)');if(b)b.click()}}
 ex.addEventListener('click',e=>{const b=e.target.closest('.ccb');if(b)open(b.dataset.cc,b.dataset.pre)});
-// grote knop 📷 Camera-coach bij de training: opent de camera bij de eerste oefening die nog niet klaar is
-{const fin=$('finish');if(fin&&!$('ccMain')){const b=document.createElement('button');b.className='btn alt';b.id='ccMain';const lb=()=>{b.textContent='📷 '+(document.documentElement.lang==='en'?'Camera coach':'Camera-coach')};lb();new MutationObserver(lb).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- b.onclick=()=>{const rows=[...ex.querySelectorAll('.ex')];const rw=rows.find(x=>[...x.querySelectorAll('.set')].some(s=>!s.classList.contains('on')))||rows[0];const c=rw&&rw.querySelector('.ccb');if(c)c.click()};fin.parentNode.appendChild(b)}}
 $('ccClose').onclick=close;$('ccFlip').onclick=()=>{if(!st)return;facing=facing==='user'?'environment':'user';open(st.name,st.pre)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)close()});
 })();
@@ -516,11 +502,7 @@ const ic=(k,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="no
 const BRANDS=['Abilica','Active Sports Gear','Adidas','Alinco','Amila','AquaRowing','Ascend','Asviva','Atletica','Augletics','Bcube','Behumax','Bkool','Bowflex','Concept2','Domyos','Echelon','Elite','First Degree','Flow Fitness','Garmin','Hammer','Hydrow','iFit','Joroto','Kettler','Life Fitness','Merach','NordicTrack','Peloton','Polar','ProForm','Renpho','Saris','Schwinn','Skandika','Sole','Sportstech','Stages','Tacx','Technogym','Toorx','Wahoo','WaterRower','Xiaomi','Yesoul','Zwift'];
 const MODELS={'Joroto|row':['JR20','JR30','JR40','MR19','MR20H','MR23','MR26','MR270','MR280'],'Joroto|ebike':['X2','X2PRO','X4S','MB21','MB30','MB40'],'Concept2|row':['RowErg','RowErg Tall','Dynamic RowErg'],'Concept2|ebike':['BikeErg'],'WaterRower|row':['Natural','Club','Oxbridge','S4 met ComModule'],'Wahoo|bike':['KICKR','KICKR CORE','KICKR SNAP','KICKR MOVE'],'Tacx|bike':['NEO 2T','NEO 3M','Flux S','Flux 2','Flow'],'Elite|bike':['Direto XR','Suito T','Justo','Zumo'],'Zwift|bike':['Zwift Hub','Zwift Hub One'],'Merach|row':['R50','Q1S','R01'],'Merach|ebike':['S08','S28','S22'],'Renpho|ebike':['AI Smart Bike'],'Renpho|row':['AI Smart Rower V2'],'Polar|hr':['H9','H10','Verity Sense'],'Garmin|hr':['HRM-Dual','HRM-Pro Plus','HRM 200']};
 const SVC={bike:[0x1826,0x1818,0x1816],ebike:[0x1826,0x1818,0x1816],tread:[0x1826],cross:[0x1826],row:[0x1826],hr:[0x180d]};
-const C2U=s=>'ce06'+s+'-43e5-11e4-916c-0800200c9a66';
-// alle diensten die we mogen lezen: FTMS, hartslag, vermogen, snelheid/cadans, loopsensor, info, batterij, Concept2 PM5 en veelgebruikte eigen diensten
-const OPT=[0x1826,0x180d,0x1818,0x1816,0x1814,0x180a,0x180f,0xfff0,0xffe0,0xfee7,C2U('0010'),C2U('0020'),C2U('0030'),C2U('0080'),'6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
-const HINT=e=>{const en=document.documentElement.lang==='en',m=e&&e.message||'';if(m==='nodata')return en?'Connected, but this device sends data in its own format that we cannot read yet. Tell us the brand and model so we can add it.':'Verbonden, maar dit toestel stuurt zijn gegevens in een eigen formaat dat we nog niet kunnen lezen. Laat het merk en model weten, dan voegen we het toe.';return (en?'Could not connect. Tips: close Kinomap and other apps first (a device can only connect to one app at a time), row a few strokes so it wakes up, keep it close by, and use Chrome on a computer or Android (not iPhone).':'Verbinden lukte niet. Tips: sluit Kinomap en andere apps eerst af (een toestel kan maar met één app tegelijk verbonden zijn), roei even zodat hij wakker wordt, hou hem dichtbij en gebruik Chrome op een computer of Android (geen iPhone).')+(m?' ('+m+')':'')};
-function c2parse(c,dv,L){const d=L.data,s=L.seen,set=(k,v)=>{d[k]=v;s.add(k)},u8=i=>dv.getUint8(i),u16=i=>dv.getUint16(i,true),u24=i=>u16(i)|(u8(i+2)<<16);try{if(c==='0031'&&dv.byteLength>=6)set('dist',Math.round(u24(3)/10));else if(c==='0032'&&dv.byteLength>=9){const v=u16(3)/1000;set('kmh',+(v*3.6).toFixed(1));set('spm',u8(5));const h=u8(6);if(h&&h<255)set('hr',h);const p=Math.round(u16(7)/100);if(p)set('pace',p)}else if(c==='0033'&&dv.byteLength>=6)set('w',u16(4))}catch(e){}}
+const OPT=[0x1826,0x180d,0x1818,0x1816,0x180a,0x180f];
 const METS={row:['pace','spm','w','hr'],bike:['kmh','rpm','w','hr'],ebike:['kmh','rpm','w','hr'],tread:['kmh','incl','hr','dist'],cross:['kmh','spm','w','hr'],hr:['hr']};
 const K='strongninja_gear';let G=[];try{G=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
 const saveG=()=>{try{localStorage.setItem(K,JSON.stringify(G))}catch(e){}};
@@ -544,8 +526,6 @@ async function connectDev(dev,g){const Lv={dev,type:g.type,data:{},seen:new Set(
  const srv=await dev.gatt.connect();
  const sub=async(svc,chs)=>{let s;try{s=await srv.getPrimaryService(svc)}catch(e){return 0}let n=0;for(const c of chs){try{const ch=await s.getCharacteristic(c);ch.addEventListener('characteristicvaluechanged',e=>{parse(c,e.target.value,Lv,g.cad);Lv.t=Date.now()});await ch.startNotifications();n++}catch(e){}}return n};
  let n=await sub(0x1826,[0x2ad2,0x2ad1,0x2acd,0x2ace]);n+=await sub(0x180d,[0x2a37]);n+=await sub(0x1818,[0x2a63]);
- try{const s2=await srv.getPrimaryService(C2U('0030'));for(const c of['0031','0032','0033']){try{const ch=await s2.getCharacteristic(C2U(c));ch.addEventListener('characteristicvaluechanged',e=>{c2parse(c,e.target.value,Lv);Lv.t=Date.now()});await ch.startNotifications();n++}catch(e){}}}catch(e){}
- if(!n){try{dev.gatt.disconnect()}catch(e){}LIVE.delete(g.id);throw new Error('nodata')}
  try{const s=await srv.getPrimaryService(0x1826);Lv.cp=await s.getCharacteristic(0x2ad9);await Lv.cp.startNotifications();await Lv.cp.writeValueWithResponse(new Uint8Array([0]))}catch(e){Lv.cp=null}
  dev.addEventListener('gattserverdisconnected',()=>{Lv.lost=true;paintMine();syncDevs()});
  Lv.n=n;return Lv}
@@ -589,14 +569,13 @@ function close(){ov.hidden=true;document.body.classList.remove('pwLock');syncDev
 window.SN_PW={open,close,remove:id=>{const Lv=LIVE.get(id);if(Lv){try{Lv.dev.gatt.disconnect()}catch(e){}LIVE.delete(id)}G=G.filter(x=>x.id!==id);saveG();syncDevs();paintMine()},hasSaved:()=>G.length>0,savedName:()=>{const g=G[G.length-1];return g?(g.label||[g.brand,g.model].filter(Boolean).join(' ')||g.name):''},connectSaved:()=>{const g=G[G.length-1];return g?reconnect(g):Promise.resolve()}};
 async function scan(all){const t=L();st.err='';if(!navigator.bluetooth){st.err=t.noBt;view();return}
  const pre=st.brand?[st.brand.split(' ')[0].toUpperCase(),st.brand.split(' ')[0]]:[];
- all=true;// altijd alle toestellen tonen: veel roeimachines melden FTMS niet in hun naam of reclame
  let opts;if(all)opts={acceptAllDevices:true,optionalServices:OPT};
  else{const f=(SVC[st.type]||[0x1826]).map(s=>({services:[s]}));pre.forEach(p=>f.push({namePrefix:p}));opts={filters:f,optionalServices:OPT}}
- let dev;try{dev=await navigator.bluetooth.requestDevice(opts)}catch(e){st.err=e&&e.name==='SecurityError'?t.noBt:(e&&e.name==='NotFoundError'?t.notFound+' '+HINT(null):HINT(e));view();return}
+ let dev;try{dev=await navigator.bluetooth.requestDevice(opts)}catch(e){st.err=e&&e.name==='NotFoundError'?t.notFound:(e&&e.name==='SecurityError'?t.noBt:t.notFound);view();return}
  st.busy=true;view();
  const g={id:dev.id||String(Date.now()),name:dev.name||'Bluetooth',type:st.type,brand:st.brand||'',model:st.model||'',cad:st.cad};
  try{st.dev=dev;st.live=await connectDev(dev,g);st.pending=g;st.busy=false;st.step=4;view()}
- catch(e){st.busy=false;st.err=HINT(e);try{dev.gatt.disconnect()}catch(x){}LIVE.delete(g.id);view()}}
+ catch(e){st.busy=false;st.err=t.notFound;view()}}
 async function reconnect(g){const t=L();st.err='';if(!navigator.bluetooth){st.err=t.noBt;view();return}
  let dev=null;try{if(navigator.bluetooth.getDevices){const ds=await navigator.bluetooth.getDevices();dev=ds.find(d=>d.id===g.id)||null}}catch(e){}
  if(!dev){try{dev=await navigator.bluetooth.requestDevice({filters:[{name:g.name}],optionalServices:OPT})}catch(e){st.err=t.notFound;view();return}}
@@ -1026,8 +1005,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)ov.query
 const $=id=>document.getElementById(id);
 const lang=()=>document.documentElement.lang==='en'?'en':'nl';
 const LOG=[
- ['2.14','2026-12-02 19:00',['Nieuw: knop 📷 Camera-coach bij je training. De app kijkt mee en zegt vriendelijk of je goed bezig bent (diepte, rechte rug, tempo), ook met stem.','Nieuw: knop 🌙 Wakkerstand bovenaan. Je scherm blijft aan tijdens het trainen.'],['New: 📷 Camera coach button at your training. The app watches and kindly tells you if you are doing it right (depth, straight back, tempo), also by voice.','New: 🌙 Stay awake button at the top. Your screen stays on while you train.']],
- ['2.13','2026-12-02 18:30',['Nieuw: training ⚡ Alles-in-1. Sixpack, kracht, kaaklijn en groei in één keer.','Toestel verbinden werkt beter: je ziet nu alle toestellen in de buurt, ook roeimachines die eerst niet verschenen. Concept2 (PM5) wordt ook gelezen.','Lukt verbinden niet, dan zie je tips (bv. eerst Kinomap sluiten).','Kies je taal met de 🌐-knop: 22 talen.'],['New: ⚡ All-in-1 training. Six-pack, strength, jawline and grow in one go.','Connecting devices works better: you now see every device nearby, also rowers that did not show up before. Concept2 (PM5) is read too.','If connecting fails you get tips (e.g. close Kinomap first).','Pick your language with the 🌐 button: 22 languages.']],
+ ['2.13','2026-12-02 18:00',['Nieuw: training ⚡ Alles-in-1. Sixpack, kracht, kaaklijn en groei in één keer.','Kies je taal met de 🌐-knop: 22 talen.','Je leeftijd wordt één keer gevraagd (alleen jij ziet die).'],['New: ⚡ All-in-1 training. Six-pack, strength, jawline and grow in one go.','Pick your language with the 🌐 button: 22 languages.','Your age is asked once (only you can see it).']],
  ['2.12','2026-11-26 16:20',['Inloggen gaat sneller: je bent meteen binnen. De akkoord-mail komt op de achtergrond, je hebt 3 dagen om op "Ik ga akkoord" te tikken.','Nieuw: Verder met Google. Eén tik, geen wachtwoord en geen mail nodig.','Mijn materiaal thuis: koppel een foto aan één toestel en bevestig. Wissen via de afbeelding en het rode kruisje.'],['Logging in is faster: you are in straight away. The agreement email comes in the background, you have 3 days to tap "I agree".','New: Continue with Google. One tap, no password and no email needed.','My equipment at home: link a photo to one item and confirm. Delete via the picture and the red cross.']],
  ['2.11','2026-11-25 19:10',['Nieuw: Mijn gegevens. Tik rechtsboven op je naam.','Kies zelf een gebruikersnaam of laat de app er een kiezen.','Kies een ninja als profielfoto of een foto uit je galerij. Een eigen foto zien enkel je vrienden.','Wie nog geen naam of foto heeft, krijgt dit scherm vanzelf te zien.'],['New: My details. Tap your name at the top right.','Pick a username yourself or let the app choose one.','Pick a ninja as profile picture or a photo from your gallery. Only your friends see your own photo.','If you have no name or picture yet, this screen opens by itself.']],
  ['2.10','2026-11-25 18:55',['Nieuw: Vrienden. Kies een ninja-naam, zoek vrienden, stuur uitnodigingen en zie je vriendenlijst.','Daag een vriend uit voor een push-up wedstrijd van 60 seconden. De winnaar zie je bij Wedstrijden.','Admin: tik op de tellers om alle spelers te zien, met een Info-knop per speler.','De tellers voor accounts en spelers online werken nu live bij.'],['New: Friends. Pick a ninja name, find friends, send invites and see your friend list.','Challenge a friend to a 60-second push-up contest. See the winner under Contests.','Admin: tap the counters to see all players, with an Info button per player.','The account and players-online counters now update live.']],
