@@ -273,7 +273,7 @@ Object.assign(T.en,{btH:'Bluetooth devices',btIntro:'Connect a heart-rate strap,
 btAdd:'Connect device',btNo:'Bluetooth does not work in this browser. Use Chrome on Android or a computer (iPhone does not support this in the browser).',
 btBlocked:'Bluetooth is blocked in this view. Open the app in its own Chrome tab, or use the Android app later.',btDisc:'Disconnect',btLost:'Connection lost',btConn:'Connecting to {n}...',btOk:'{n} connected',
 btNoSvc:'This device does not send standard fitness data.',m:{hr:'heart rate (bpm)',w:'power (W)',rpm:'cadence (rpm)',kmh:'speed (km/h)',spm:'strokes/min',dist:'distance (m)',kcal:'kcal',maxhr:'max heart rate',time:'time'}});
-T.nl.p.jaw=['Kaaklijn','Nek, houding en tong'];T.en.p.jaw=['Jawline','Neck, posture and tongue'];
+T.nl.p.jaw=['Kaaklijn','Nek, houding en tong'];T.en.p.jaw=['Jawline','Neck, posture and tongue'];T.nl.p.all=['⚡ Alles-in-1','Sixpack, kracht, kaaklijn en groei samen'];T.en.p.all=['⚡ All-in-1','Six-pack, strength, jawline and grow together'];
 T.nl.p.gear=['Mijn materiaal','Training met jouw spullen'];T.en.p.gear=['My gear','Workout with your equipment'];
 const EQ={
 boxing_bag:[['Bokszak','Boxing bag'],[['Heavy bag rounds',3,'2 min',['ar','sh','ab']]]],
@@ -296,6 +296,8 @@ core:[['Crunches',3,'15',['ab']],['Plank',3,'30 s',['ab']],['Leg raises',3,'12',
 strength:[['Push-ups',4,'10',['ch','ar','sh']],['Pike push-ups',3,'8',['sh','ar']],['Chair dips',3,'10',['ar','ch']],['Squats',4,'15',['lg']],['Lunges',3,'10 / been',['lg']],['Superman',3,'12',['ab','sh']]],
 jaw:[['Chin tucks',3,'10',['sh']],['Lying neck curls',3,'12',['sh']],['Prone neck extensions',3,'12',['sh']],['Side neck raises',2,'10 / kant',['sh']],['Wall posture hold',3,'30 s',['sh','ab']],['Tongue posture hold',3,'60 s',['sh']]],
 grow:[['Dead hang',3,'20 s',['ar','sh']],['Wall angels',3,'10',['sh']],['Cobra stretch',3,'30 s',['ab']],['Hip flexor stretch',2,'30 s / kant',['lg']],['Jump rope',3,'1 min',['lg']],['Calf raises',3,'20',['lg']]]};
+// Alles-in-1: van elk doel 2 oefeningen (sixpack, kracht, kaaklijn, groei) in één training
+PROGS.all=['core','strength','jaw','grow'].flatMap(k=>PROGS[k].slice(0,2).map(e=>[e[0],2,e[2],e[3]]));
 const $=id=>document.getElementById(id);
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()-o);return d.toISOString().slice(0,10)};
 let S={lang:'nl',days:{},prs:{push:[],plank:[]}};
