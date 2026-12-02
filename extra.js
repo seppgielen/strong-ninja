@@ -85,3 +85,17 @@ async function deco(){const bx=document.querySelector('.socAdm:not([hidden])');i
  rows.forEach(r=>{r.dataset.pl='1';const s=tag(PM[r.querySelector('[data-ai]').dataset.ai]);const b=r.querySelector('.socN b');if(s&&b)b.insertAdjacentHTML('afterend',`<span class="snPlat notranslate">${s}</span>`)})}
 setInterval(deco,1000);
 })();
+
+// Strong Ninja: wakkerstand (scherm blijft aan tijdens het trainen)
+(()=>{const en=()=>document.documentElement.lang==='en';const K='strongninja_wake';let lock=null,want=false;try{want=localStorage.getItem(K)==='1'}catch(e){}
+const ok=()=>'wakeLock' in navigator;
+async function grab(){if(!want||!ok()||document.visibilityState!=='visible'||lock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;paint()})}catch(e){lock=null}paint()}
+async function drop(){try{if(lock)await lock.release()}catch(e){}lock=null;paint()}
+const btn=document.createElement('button');btn.type='button';btn.className='socBtn snWakeBtn notranslate';
+function paint(){const on=want&&!!lock;btn.innerHTML=`${on?'☀️':'🌙'} <span>${en()?(on?'Awake on':'Stay awake'):(on?'Wakker aan':'Wakkerstand')}</span>`;btn.title=en()?'Keeps your screen on while you train':'Houdt je scherm aan tijdens het trainen';btn.setAttribute('aria-pressed',String(on));btn.style.cssText=on?'background:#fbbf24;color:#1f1300':'';const lg=document.getElementById('lang');if(lg&&!btn.isConnected)lg.parentNode.insertBefore(btn,lg)}
+function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+btn.addEventListener('click',async()=>{if(!ok()){toast(en()?'Your browser cannot keep the screen on. Try Chrome.':'Je browser kan het scherm niet aan houden. Probeer Chrome.');return}
+ want=!(want&&lock);try{localStorage.setItem(K,want?'1':'0');localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}
+ if(want){await grab();toast(lock?(en()?'Stay awake is on: your screen stays on.':'Wakkerstand aan: je scherm blijft aan.'):(en()?'Could not turn it on.':'Aanzetten lukte niet.'))}else{await drop();toast(en()?'Stay awake is off.':'Wakkerstand uit.')}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')grab()});
+setInterval(()=>{paint();grab()},2000);})();
