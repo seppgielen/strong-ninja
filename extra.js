@@ -45,3 +45,43 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // vraag het automatisch als het nog niet ingevuld is (na inloggen)
 setInterval(()=>{try{if(window.SN_AUTH&&SN_AUTH.ready()&&!get()&&!document.querySelector('#snMove,.snIntro:not([hidden])'))ask(true)}catch(e){}},4000);
 })();
+
+// Strong Ninja: meer talen (via Google Translate) + platform bijhouden (playstore / oud / nieuw) voor de admin
+(()=>{const en=()=>document.documentElement.lang==='en';const T=(n,e)=>en()?e:n;
+const LANGS=[['nl','Nederlands'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['it','Italiano'],['pl','Polski'],['ro','Română'],['tr','Türkçe'],['ru','Русский'],['uk','Українська'],['ar','العربية'],['ur','اردو'],['hi','हिन्दी'],['bn','বাংলা'],['zh-CN','中文'],['ja','日本語'],['ko','한국어'],['id','Bahasa Indonesia'],['tl','Filipino'],['sw','Kiswahili']];
+const LK='strongninja_lang2';const cur=()=>{try{return localStorage.getItem(LK)||''}catch(e){return ''}};
+const kill=()=>{const x='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';document.cookie=x;document.cookie=x+';domain='+location.hostname};
+function loadGT(to){const base=en()?'en':'nl';document.cookie='googtrans=/'+base+'/'+to+';path=/';if(window.google&&google.translate)return;
+ let d=document.getElementById('gte');if(!d){d=document.createElement('div');d.id='gte';d.style.display='none';document.body.appendChild(d)}
+ window.snGteInit=()=>{try{new google.translate.TranslateElement({pageLanguage:base,autoDisplay:false},'gte')}catch(e){}};
+ const s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=snGteInit';document.head.appendChild(s)}
+function pick(code){const was=cur();try{localStorage.setItem(LK,code);localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}
+ if(code==='nl'||code==='en'){if((code==='en')!==en()){const b=document.getElementById('lang');if(b)b.click()}if(was&&was!=='nl'&&was!=='en'){kill();setTimeout(()=>location.reload(),150)}close();return}
+ kill();document.cookie='googtrans=/'+(en()?'en':'nl')+'/'+code+';path=/';setTimeout(()=>location.reload(),150)}
+// knop + lijst
+const btn=document.createElement('button');btn.type='button';btn.className='socBtn snLangBtn notranslate';btn.title='Language';
+const box=document.createElement('div');box.className='snLangBox notranslate';box.hidden=true;document.body.appendChild(box);
+function paint(){const c=cur()||(en()?'en':'nl');const L=LANGS.find(x=>x[0]===c);btn.innerHTML=`🌐 <span>${L?L[1]:'Taal'}</span>`;const lg=document.getElementById('lang');if(lg&&!btn.isConnected)lg.parentNode.insertBefore(btn,lg)}
+function open(){const c=cur()||(en()?'en':'nl');box.innerHTML=`<div class="snLangIn"><b>🌐 ${T('Kies je taal','Choose your language')}</b><div class="snLangGrid">${LANGS.map(([k,n])=>`<button type="button" data-l="${k}" class="${k===c?'on':''}">${n}</button>`).join('')}</div><p class="snLangP">${T('Andere talen dan Nederlands en Engels worden automatisch vertaald door Google Translate.','Languages other than Dutch and English are translated automatically by Google Translate.')}</p><button type="button" data-l="x" class="snLangX">${T('Sluiten','Close')}</button></div>`;box.hidden=false}
+function close(){box.hidden=true}
+btn.addEventListener('click',open);box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===box)close();return}const l=b.dataset.l;if(l==='x'){close();return}pick(l)});
+const st=document.createElement('style');st.textContent=`.snLangBox{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.snLangBox[hidden]{display:none}.snLangIn{max-width:460px;width:100%;max-height:85vh;overflow:auto;background:#0b2a33;color:#fff;border-radius:18px;padding:18px;font-family:Inter,system-ui,sans-serif}.snLangGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}.snLangGrid button{padding:10px;border-radius:12px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer}.snLangGrid button.on{border-color:#16c6dc}.snLangP{font-size:12px;opacity:.7;margin:0 0 10px}.snLangX{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;cursor:pointer}.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame,.goog-tooltip{display:none!important}body{top:0!important}.snPlat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(22,198,220,.18);color:#7fe3f0;font-size:11px;font-weight:700;vertical-align:middle}`;document.head.appendChild(st);
+setInterval(paint,1500);
+// gekozen taal toepassen bij het laden; naam van de app niet vertalen
+{const c=cur();if(c&&c!=='nl'&&c!=='en')loadGT(c)}
+{const c=cur();if(c&&c!=='nl'&&c!=='en'){let pend=false;const scan=()=>{pend=false;document.querySelectorAll('h1,h2,b,span,div,a,title').forEach(el=>{if(!el.classList.contains('notranslate')&&el.childElementCount===0&&/^\s*Strong Ninja\s*$/.test(el.textContent))el.classList.add('notranslate')})};new MutationObserver(()=>{if(!pend){pend=true;setTimeout(scan,700)}}).observe(document.body,{childList:true,subtree:true});scan()}}
+// ---- platform: playstore / oud / nieuw ----
+const OLD='https://galloping-friendly-cabinet-609.vscodeedu.app';
+const plat=()=>{if(location.origin===OLD)return 'oud';try{if(document.referrer.indexOf('android-app://')===0||/[?&]src=twa/.test(location.search))sessionStorage.setItem('sn_twa','1');if(sessionStorage.getItem('sn_twa'))return 'playstore'}catch(e){}return 'nieuw'};
+const P=plat();let lastW=0;
+setInterval(async()=>{try{const S=window.SN_AUTH;if(!S||!S.ready||!S.ready()||!S.fb)return;const {F,db,auth}=S.fb();const u=auth.currentUser;if(!u||Date.now()-lastW<300000)return;lastW=Date.now();
+ await F.setDoc(F.doc(db,'accounts',u.uid),{plat:P,platAt:F.serverTimestamp(),['p_'+P]:F.serverTimestamp()},{merge:true})}catch(e){}},5000);
+// admin: label achter de naam in de spelerslijst
+let PM=null,pmAt=0;const ms=v=>v&&v.toMillis?v.toMillis():0;const NM={playstore:'Play Store',oud:'oud',nieuw:'nieuw'};
+function tag(a){if(!a)return '';const ps=['playstore','oud','nieuw'].filter(p=>a['p_'+p]);if(!ps.length)return a.plat?NM[a.plat]||'':'';if(ps.length===1)return NM[ps[0]];
+ const last=ps.slice().sort((x,y)=>ms(a['p_'+y])-ms(a['p_'+x]))[0];return T('laatst in: ','last in: ')+NM[last]}
+async function deco(){const bx=document.querySelector('.socAdm:not([hidden])');if(!bx)return;const rows=[...bx.querySelectorAll('.socRow')].filter(r=>!r.dataset.pl&&r.querySelector('[data-ai]'));if(!rows.length)return;
+ if(!PM||Date.now()-pmAt>30000){try{const {F,db}=window.SN_AUTH.fb();const s=await F.getDocs(F.collection(db,'accounts'));PM={};s.docs.forEach(d=>PM[d.id]=d.data());pmAt=Date.now()}catch(e){return}}
+ rows.forEach(r=>{r.dataset.pl='1';const s=tag(PM[r.querySelector('[data-ai]').dataset.ai]);const b=r.querySelector('.socN b');if(s&&b)b.insertAdjacentHTML('afterend',`<span class="snPlat notranslate">${s}</span>`)})}
+setInterval(deco,1000);
+})();
